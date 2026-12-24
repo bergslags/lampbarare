@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="sv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lampbearer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;600&display=swap">
+<title>Lampbärare – Bergslagskyrkan i Nora</title>
+<link rel="preload" href="typsnitt/silkscreen-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Layout: one dark arcade cabinet, canvas centred, HUD above, help below. Single deliberate night theme. */
+/* Typsnitten ligger lokalt (SIL Open Font License, via Fontsource), inga anrop till Google. */
+@font-face { font-family: "Silkscreen"; font-style: normal; font-weight: 400; font-display: swap; src: url(typsnitt/silkscreen-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Silkscreen"; font-style: normal; font-weight: 700; font-display: swap; src: url(typsnitt/silkscreen-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 400; font-display: swap; src: url(typsnitt/space-grotesk-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 600; font-display: swap; src: url(typsnitt/space-grotesk-latin-600-normal.woff2) format("woff2"); }
+/* Rubrik och poängrad överst, spelplanen fyller det som blir över, hjälptexten underst. Alltid nattmörkt. */
 :root {
   --night: #0b1020;
   --deep: #131a33;
@@ -20,6 +24,7 @@
   --body: "Space Grotesk", system-ui, sans-serif;
   color-scheme: dark;
 }
+*, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--night); color: var(--ink); font-family: var(--body);
@@ -27,252 +32,361 @@ body {
   padding-block: 12px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  box-sizing: border-box;
 }
-h1 { font-family: var(--display); font-weight: 700; color: var(--flame); margin: 0; font-size: 1.5rem; letter-spacing: .06em; text-wrap: balance; text-align: center; }
-.hud { display: flex; gap: 18px; font-family: var(--display); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; flex-wrap: wrap; justify-content: center; }
+h1 { font-family: var(--display); font-weight: 700; color: var(--flame); margin: 0; font-size: 1.5rem; letter-spacing: .06em; text-align: center; }
+.hud { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-family: var(--display); font-size: .8rem; color: var(--muted); }
 .hud b { color: var(--glow); font-weight: 400; }
-.cab { position: relative; width: min(100%, 420px, calc((100dvh - 190px) * 0.5625)); aspect-ratio: 9 / 16; max-width: 100%; }
-canvas { width: 100%; height: 100%; display: block; border: 2px solid var(--deep); border-radius: 6px; background: var(--night); touch-action: none; }
-.help { color: var(--muted); font-size: .8rem; text-align: center; max-width: 42ch; margin: 0; line-height: 1.5; }
+.stage { flex: 1; min-height: 0; width: 100%; container-type: size; display: grid; place-items: center; }
+.cab { position: relative; width: min(420px, 100cqw, 56.25cqh); aspect-ratio: 9 / 16; }
+canvas { display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 2px var(--deep); touch-action: none; }
+canvas:focus-visible { outline: 2px solid var(--shade); outline-offset: 3px; }
+.pause { position: absolute; top: 8px; right: 8px; background: var(--deep); color: var(--ink); border: 1px solid var(--shade); border-radius: 3px; font-family: var(--display); font-size: .7rem; padding: 6px 8px; cursor: pointer; }
+.pause:focus-visible { outline: 2px solid var(--flame); }
+.help { color: var(--muted); font-size: .8rem; line-height: 1.5; text-align: center; max-width: 42ch; margin: 0; }
 .help kbd { font-family: var(--display); color: var(--ink); font-size: .75rem; }
-button.pause { position: absolute; top: 8px; right: 8px; background: var(--deep); color: var(--ink); border: 1px solid var(--shade); font-family: var(--display); font-size: .7rem; padding: 6px 8px; cursor: pointer; border-radius: 3px; }
-button.pause:focus-visible { outline: 2px solid var(--flame); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Låga fönster (t.ex. liggande mobil): all höjd går till spelplanen. */
+@media (max-height: 600px) { .help { display: none; } }
+@media (max-height: 440px) { h1 { display: none; } body { padding-block: 6px; gap: 6px; } }
 </style>
 </head>
 <body>
-
-<h1>LAMPBEARER</h1>
-<div class="hud" aria-live="polite">
-  <span>SCORE <b id="score">0</b></span>
-  <span>WAVE <b id="wave">1</b></span>
-  <span>LAMPS <b id="lives">3</b></span>
-  <span>BEST <b id="best">0</b></span>
+<h1>LAMPBÄRARE</h1>
+<div class="hud">
+  <span>POÄNG <b id="score">0</b></span>
+  <span>VÅG <b id="wave">1</b></span>
+  <span>LAMPOR <b id="lives">3</b></span>
+  <span>BÄSTA <b id="best">0</b></span>
 </div>
-<div class="cab">
-  <canvas id="c" width="360" height="640" aria-label="Game area"></canvas>
-  <button class="pause" id="pauseBtn" type="button">PAUSE</button>
+<div class="stage">
+  <div class="cab">
+    <canvas id="c" width="360" height="640" tabindex="0" role="application" aria-label="Spelplan" aria-describedby="help"></canvas>
+    <button class="pause" id="pauseBtn" type="button" hidden>PAUS</button>
+  </div>
 </div>
-<p class="help">Move with <kbd>←</kbd> <kbd>→</kbd> or drag. Hold <kbd>SPACE</kbd> or touch to shine. Drive back the shadows and gather the nine fruits of the Spirit (Galatians 5:22–23).</p>
+<p class="help" id="help">Styr med <kbd>←</kbd> <kbd>→</kbd> eller dra med fingret. Håll ner <kbd>MELLANSLAG</kbd> eller fingret för att lysa. Driv bort skuggorna och samla Andens nio frukter (Galaterbrevet 5:22–23).</p>
+<p class="sr" id="status" role="status"></p>
 
 <script>
 (() => {
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+'use strict';
+
+// ---------- inställningar ----------
+// Spelplanen räknas alltid i 360 × 640 enheter, oavsett hur stor den visas.
 const W = 360, H = 640, GROUND = H - 70;
-const $ = id => document.getElementById(id);
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const START_LIVES = 3, MAX_LIVES = 6;
+const PLAYER_SPEED = 260, SHOT_SPEED = 420, DROP_SPEED = 70;
+const FX_TIME = 8;           // sekunder som en kraft varar
+const HARVEST_BONUS = 1000;
+const RESTART_DELAY = .8;    // sekunder innan ett nytt spel kan startas, så att slutpoängen hinner synas
+const BEST_KEY = 'lampbearer-best';
 
 const FRUITS = [
-  { name: 'LOVE',         col: '#ff6b8a', fx: 'life' },
-  { name: 'JOY',          col: '#ffc94a', fx: 'double' },
-  { name: 'PEACE',        col: '#7fd6ff', fx: 'slow' },
-  { name: 'PATIENCE',     col: '#9be38a', fx: 'slow' },
-  { name: 'KINDNESS',     col: '#ffa36b', fx: 'spread' },
-  { name: 'GOODNESS',     col: '#f5e6a8', fx: 'clear' },
-  { name: 'FAITHFULNESS', col: '#b79cff', fx: 'shield' },
-  { name: 'GENTLENESS',   col: '#ffd1e8', fx: 'slow' },
-  { name: 'SELF-CONTROL', col: '#6be0c2', fx: 'rapid' },
+  { name: 'KÄRLEK',           col: '#ff6b8a', fx: 'life' },
+  { name: 'GLÄDJE',           col: '#ffc94a', fx: 'double' },
+  { name: 'FRID',             col: '#7fd6ff', fx: 'slow' },
+  { name: 'TÅLAMOD',          col: '#9be38a', fx: 'slow' },
+  { name: 'VÄNLIGHET',        col: '#ffa36b', fx: 'spread' },
+  { name: 'GODHET',           col: '#f5e6a8', fx: 'clear' },
+  { name: 'TROFASTHET',       col: '#b79cff', fx: 'shield' },
+  { name: 'ÖDMJUKHET',        col: '#ffd1e8', fx: 'slow' },
+  { name: 'SJÄLVBEHÄRSKNING', col: '#6be0c2', fx: 'rapid' },
 ];
+// Krafter som varar en stund, med namnet som visas nere till höger.
+const FX_NAMES = { double: 'DUBBELT', slow: 'LÅNGSAMT', spread: 'STRÅLAR', rapid: 'SNABBT', shield: 'SKÖLD' };
 
+// ---------- hjälpare ----------
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d'), pauseBtn = $('pauseBtn');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const rand = (min, max) => min + Math.random() * (max - min);
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+const shown = {};
+function setText(id, value) {   // rör bara sidan när texten faktiskt ändras
+  if (shown[id] !== value) { shown[id] = value; $(id).textContent = value; }
+}
+
+// ---------- läge ----------
 let best = 0;
-try { best = +localStorage.getItem('lampbearer-best') || 0; } catch (e) {}
-$('best').textContent = best;
+try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* privat fönster */ }
 
-const keys = {};
+const stars = Array.from({ length: 60 }, () => ({ x: rand(0, W), y: rand(0, GROUND), r: rand(.6, 1.7), p: rand(0, 6) }));
+
 let S;
 function reset() {
   S = {
-    state: 'title', t: 0, score: 0, wave: 1, lives: 3,
-    p: { x: W / 2, w: 34, cd: 0 },
-    shots: [], foes: [], drops: [], sparks: [], toast: null,
+    state: 'title', t: 0, endedAt: 0,
+    score: 0, wave: 0, lives: START_LIVES,
+    p: { x: W / 2, cd: 0 },
+    shots: [], foes: [], drops: [], sparks: [],
     fx: { double: 0, slow: 0, spread: 0, rapid: 0, shield: 0 },
-    got: new Set(), spawnLeft: 0, spawnT: 0, waveBanner: 0,
+    got: new Set(), spawnLeft: 0, spawnT: 0,
+    toast: null, banner: 0, flash: 0,
   };
-  stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * GROUND, r: Math.random() * 1.4 + .3, p: Math.random() * 6 }));
 }
-let stars = [];
-reset();
 
-function startWave() {
+function setState(state) {
+  S.state = state;
+  pauseBtn.hidden = state === 'title' || state === 'over';
+  pauseBtn.textContent = state === 'paused' ? 'FORTSÄTT' : 'PAUS';
+}
+
+function begin() {
+  if (S.state === 'over' && S.t - S.endedAt < RESTART_DELAY) return;
+  if (S.state === 'paused') { setState('play'); return; }
+  reset();
+  setState('play');
+  nextWave();
+}
+
+function togglePause() {
+  if (S.state === 'play') { setState('paused'); setText('status', 'Paus'); }
+  else if (S.state === 'paused') { setState('play'); setText('status', 'Spelet fortsätter'); }
+}
+
+function gameOver() {
+  S.endedAt = S.t;
+  if (S.score > best) {
+    best = S.score;
+    try { localStorage.setItem(BEST_KEY, best); } catch { /* privat fönster */ }
+  }
+  setState('over');
+  setText('status', `Lampan slocknar. ${S.score} poäng, våg ${S.wave}.`);
+}
+
+// ---------- regler ----------
+function nextWave() {
+  S.wave++;
   S.spawnLeft = 8 + S.wave * 4;
   S.spawnT = 0;
-  S.waveBanner = 2;
+  S.banner = 2;
+  setText('status', `Våg ${S.wave}`);
 }
 
 function spawnFoe() {
   const big = S.wave > 2 && Math.random() < .18;
-  const r = big ? 22 : 13 + Math.random() * 4;
+  const tough = S.wave > 4 && Math.random() < .3;
+  const r = big ? 22 : rand(13, 17);
+  const x = rand(r, W - r);
   S.foes.push({
-    x: r + Math.random() * (W - 2 * r), y: -r, r,
-    hp: big ? 4 : 1 + (S.wave > 4 && Math.random() < .3 ? 1 : 0),
-    vy: (28 + S.wave * 6 + Math.random() * 18) * (big ? .6 : 1),
-    wob: Math.random() * 6, amp: 18 + Math.random() * 30, x0: 0, big,
+    x, x0: x, y: -r, r, big,
+    hp: big ? 4 : tough ? 2 : 1,
+    vy: (28 + S.wave * 6 + rand(0, 18)) * (big ? .6 : 1),
+    wob: rand(0, 6), amp: rand(18, 48), hit: 0,
   });
-  S.foes[S.foes.length - 1].x0 = S.foes[S.foes.length - 1].x;
 }
 
 function toast(text, col) { S.toast = { text, col, t: 2.2 }; }
 
-function applyFruit(f) {
-  S.got.add(f.name);
-  const fx = f.fx;
-  if (fx === 'life') S.lives = Math.min(S.lives + 1, 6);
-  else if (fx === 'clear') { S.foes.forEach(o => { burst(o.x, o.y, '#f5e6a8'); S.score += 10; }); S.foes = []; }
-  else S.fx[fx] = 8;
-  toast(f.name, f.col);
-  if (S.got.size === 9) {
-    S.score += 1000; S.got.clear();
-    toast('FULL HARVEST +1000', '#fff3c4');
-  }
-}
-
-function burst(x, y, col, n = 14) {
-  if (reduce) n = 5;
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 120;
-    S.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .6, col });
+function burst(x, y, col) {
+  for (let i = calm.matches ? 5 : 14; i > 0; i--) {
+    const a = rand(0, Math.PI * 2), v = rand(40, 160);
+    S.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .6, col });
   }
 }
 
 function fire() {
-  const rate = S.fx.rapid > 0 ? .09 : .18;
   if (S.p.cd > 0) return;
-  S.p.cd = rate;
-  const angles = S.fx.spread > 0 ? [-.22, 0, .22] : [0];
-  for (const a of angles) S.shots.push({ x: S.p.x, y: GROUND - 34, vx: Math.sin(a) * 420, vy: -Math.cos(a) * 420 });
+  S.p.cd = S.fx.rapid > 0 ? .09 : .18;
+  for (const a of S.fx.spread > 0 ? [-.22, 0, .22] : [0]) {
+    S.shots.push({ x: S.p.x, y: GROUND - 34, vx: Math.sin(a) * SHOT_SPEED, vy: -Math.cos(a) * SHOT_SPEED });
+  }
+}
+
+function dispel(foe, col) {
+  foe.dead = true;
+  S.score += (foe.big ? 40 : 10) * (S.fx.double > 0 ? 2 : 1);
+  burst(foe.x, foe.y, col);
+}
+
+function gather(fruit) {
+  S.got.add(fruit.name);
+  toast(fruit.name, fruit.col);
+  if (fruit.fx === 'life') S.lives = Math.min(S.lives + 1, MAX_LIVES);
+  else if (fruit.fx === 'clear') { S.foes.forEach(f => dispel(f, fruit.col)); S.foes = []; }
+  else S.fx[fruit.fx] = FX_TIME;
+  if (S.got.size === FRUITS.length) {
+    S.score += HARVEST_BONUS;
+    S.got.clear();
+    toast('FULL SKÖRD +' + HARVEST_BONUS, '#fff3c4');
+  }
 }
 
 function hurt() {
-  if (S.fx.shield > 0) { S.fx.shield = 0; toast('SHIELD HELD', '#b79cff'); return; }
+  if (S.fx.shield > 0) { S.fx.shield = 0; toast('SKÖLDEN HÖLL', '#b79cff'); return; }
   S.lives--;
   S.flash = .4;
-  if (S.lives <= 0) {
-    S.state = 'over';
-    if (S.score > best) { best = S.score; try { localStorage.setItem('lampbearer-best', best); } catch (e) {} }
-  }
+  if (S.lives === 0) gameOver();
 }
 
+// ---------- uppdatering ----------
 function update(dt) {
   S.t += dt;
-  if (S.state !== 'play') return;
-  for (const k in S.fx) S.fx[k] = Math.max(0, S.fx[k] - dt);
-  if (S.toast && (S.toast.t -= dt) <= 0) S.toast = null;
-  S.waveBanner = Math.max(0, S.waveBanner - dt);
-  S.flash = Math.max(0, (S.flash || 0) - dt);
+  if (S.state === 'play') {
+    for (const k in S.fx) S.fx[k] = Math.max(0, S.fx[k] - dt);
+    movePlayer(dt);
+    spawn(dt);
+    moveShots(dt);
+    moveFoes(dt);
+    if (S.state === 'play') moveDrops(dt);
+  }
+  if (S.state !== 'paused') fadeEffects(dt);   // även efter spelets slut, så att inget blir hängande
+}
 
-  // player
-  const sp = 260;
-  if (keys.ArrowLeft || keys.a) S.p.x -= sp * dt;
-  if (keys.ArrowRight || keys.d) S.p.x += sp * dt;
-  if (pointer.active) S.p.x += (pointer.x - S.p.x) * Math.min(1, dt * 14);
-  S.p.x = Math.max(20, Math.min(W - 20, S.p.x));
-  S.p.cd -= dt;
-  if (keys[' '] || pointer.active) fire();
+function movePlayer(dt) {
+  const p = S.p;
+  if (keys.has('ArrowLeft') || keys.has('a')) p.x -= PLAYER_SPEED * dt;
+  if (keys.has('ArrowRight') || keys.has('d')) p.x += PLAYER_SPEED * dt;
+  if (pointer.id !== null) p.x += (pointer.x - p.x) * Math.min(1, dt * 14);
+  p.x = clamp(p.x, 20, W - 20);
+  p.cd -= dt;
+  if (keys.has(' ') || pointer.id !== null) fire();
+}
 
-  // spawn
+function spawn(dt) {
   if (S.spawnLeft > 0) {
     S.spawnT -= dt;
-    if (S.spawnT <= 0) { spawnFoe(); S.spawnLeft--; S.spawnT = Math.max(.35, 1.3 - S.wave * .08) * (.6 + Math.random() * .8); }
-  } else if (S.foes.length === 0) { S.wave++; S.score += 50 * S.wave; startWave(); }
+    if (S.spawnT <= 0) {
+      spawnFoe();
+      S.spawnLeft--;
+      S.spawnT = Math.max(.35, 1.3 - S.wave * .08) * rand(.6, 1.4);
+    }
+  } else if (S.foes.length === 0) {
+    nextWave();
+    S.score += 50 * S.wave;
+  }
+}
 
-  const slow = S.fx.slow > 0 ? .45 : 1;
+function moveShots(dt) {
   for (const s of S.shots) { s.x += s.vx * dt; s.y += s.vy * dt; }
   S.shots = S.shots.filter(s => s.y > -10 && s.x > -10 && s.x < W + 10);
+}
 
-  for (const o of S.foes) {
-    o.y += o.vy * dt * slow;
-    o.wob += dt * 1.6 * slow;
-    o.x = Math.max(o.r, Math.min(W - o.r, o.x0 + Math.sin(o.wob) * o.amp));
-  }
-  // collisions
-  for (const o of S.foes) {
-    for (const s of S.shots) {
-      if (s.dead) continue;
-      if ((s.x - o.x) ** 2 + (s.y - o.y) ** 2 < (o.r + 4) ** 2) {
-        s.dead = true; o.hp--; o.hit = .1;
-        if (o.hp <= 0) {
-          o.dead = true;
-          S.score += (o.big ? 40 : 10) * (S.fx.double > 0 ? 2 : 1);
-          burst(o.x, o.y, '#fff3c4');
-          if (Math.random() < (o.big ? .7 : .14)) {
-            const f = FRUITS[Math.floor(Math.random() * FRUITS.length)];
-            S.drops.push({ x: o.x, y: o.y, f, vy: 70 });
-          }
+function moveFoes(dt) {
+  const slow = S.fx.slow > 0 ? .45 : 1;
+  for (const f of S.foes) {
+    f.y += f.vy * dt * slow;
+    f.wob += dt * 1.6 * slow;
+    f.x = clamp(f.x0 + Math.sin(f.wob) * f.amp, f.r, W - f.r);
+    f.hit = Math.max(0, f.hit - dt);
+
+    const shot = S.shots.find(s => !s.dead && (s.x - f.x) ** 2 + (s.y - f.y) ** 2 < (f.r + 4) ** 2);
+    if (shot) {
+      shot.dead = true;
+      f.hit = .1;
+      if (--f.hp <= 0) {
+        dispel(f, '#fff3c4');
+        if (Math.random() < (f.big ? .7 : .14)) {
+          S.drops.push({ x: f.x, y: f.y, f: FRUITS[Math.floor(rand(0, FRUITS.length))] });
         }
-        break;
+        continue;
       }
     }
-    o.hit = Math.max(0, (o.hit || 0) - dt);
-    if (!o.dead && o.y + o.r > GROUND) { o.dead = true; burst(o.x, GROUND, '#6b5bd6'); hurt(); }
-    else if (!o.dead && Math.abs(o.x - S.p.x) < o.r + 14 && o.y + o.r > GROUND - 40) { o.dead = true; burst(o.x, o.y, '#6b5bd6'); hurt(); }
-  }
-  S.foes = S.foes.filter(o => !o.dead);
-  S.shots = S.shots.filter(s => !s.dead);
 
+    const landed = f.y + f.r > GROUND;
+    const touched = f.y + f.r > GROUND - 40 && Math.abs(f.x - S.p.x) < f.r + 14;
+    if (landed || touched) {
+      f.dead = true;
+      burst(f.x, Math.min(f.y, GROUND), '#6b5bd6');
+      hurt();
+      if (S.state !== 'play') break;   // sista lampan: räkna inte fler träffar
+    }
+  }
+  S.foes = S.foes.filter(f => !f.dead);
+  S.shots = S.shots.filter(s => !s.dead);
+}
+
+function moveDrops(dt) {
   for (const d of S.drops) {
-    d.y += d.vy * dt;
-    if (d.y > GROUND - 40 && Math.abs(d.x - S.p.x) < 26) { d.dead = true; applyFruit(d.f); }
-    if (d.y > GROUND) d.dead = true;
+    d.y += DROP_SPEED * dt;
+    if (d.y > GROUND - 40 && Math.abs(d.x - S.p.x) < 26) { d.dead = true; gather(d.f); }
+    else if (d.y > GROUND) d.dead = true;
   }
   S.drops = S.drops.filter(d => !d.dead);
+}
 
+function fadeEffects(dt) {
+  S.flash = Math.max(0, S.flash - dt);
+  S.banner = Math.max(0, S.banner - dt);
+  if (S.toast && (S.toast.t -= dt) <= 0) S.toast = null;
   for (const p of S.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.t -= dt; }
   S.sparks = S.sparks.filter(p => p.t > 0);
-
-  $('score').textContent = S.score; $('wave').textContent = S.wave;
-  $('lives').textContent = S.lives; $('best').textContent = best;
 }
 
-// ---------- drawing ----------
+// ---------- ritning ----------
+// Ritytan får lika många bildpunkter som skärmen visar, annars blir spelet suddigt på mobil.
+function fit() {
+  const scale = clamp(canvas.clientWidth / W * devicePixelRatio, 1, 4);
+  const w = Math.round(W * scale), h = Math.round(H * scale);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
+}
+
+function disc(x, y, r, col) {
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+
+function text(str, x, y, size, col, { align = 'center', bold = false, max = W - 24 } = {}) {
+  ctx.font = `${bold ? '700 ' : ''}${size}px Silkscreen, monospace`;
+  ctx.textAlign = align;
+  ctx.fillStyle = col;
+  ctx.fillText(str, x, y, max);   // långa ord pressas ihop i stället för att hamna utanför
+}
+
+function drawSky() {
+  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e9e6f5';
+  for (const s of stars) {
+    ctx.globalAlpha = .4 + (calm.matches ? 0 : Math.sin(S.t * 2 + s.p) * .3);
+    ctx.fillRect(s.x, s.y, s.r, s.r);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#131a33';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, GROUND - 10 - Math.sin(x / 50) * 8);
+  ctx.lineTo(W, H); ctx.fill();
+}
+
+// Lågan står mitt i lampan, rakt under strålarna.
 function drawLamp(x, y) {
-  const r = S.fx.double > 0 ? 120 : 90;
-  const g = ctx.createRadialGradient(x, y - 26, 4, x, y - 26, r);
+  const glow = S.fx.double > 0 ? 120 : 90;
+  const g = ctx.createRadialGradient(x, y - 26, 4, x, y - 26, glow);
   g.addColorStop(0, 'rgba(255,201,74,.35)'); g.addColorStop(1, 'rgba(255,201,74,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 26, r, 0, 7); ctx.fill();
-  // oil lamp body
+  disc(x, y - 26, glow, g);
+
+  ctx.strokeStyle = '#c98a3a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x - 21, y - 7, 5, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#c98a3a';
-  ctx.beginPath(); ctx.ellipse(x, y - 8, 20, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 20, y - 12); ctx.quadraticCurveTo(x - 14, y + 2, x, y + 2); ctx.quadraticCurveTo(x + 14, y + 2, x + 20, y - 12); ctx.fill();
+  ctx.fillRect(x - 8, y, 16, 5);
   ctx.fillStyle = '#e0a552';
-  ctx.beginPath(); ctx.moveTo(x + 14, y - 12); ctx.lineTo(x + 26, y - 18); ctx.lineTo(x + 18, y - 6); ctx.fill();
-  ctx.fillRect(x - 8, y - 2, 16, 6);
-  // flame
-  const fl = Math.sin(S.t * 18) * 2;
+  ctx.beginPath(); ctx.ellipse(x, y - 12, 20, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+  const tip = calm.matches ? 0 : Math.sin(S.t * 18) * 2;
   ctx.fillStyle = '#ffc94a';
-  ctx.beginPath(); ctx.moveTo(x + 22, y - 20); ctx.quadraticCurveTo(x + 30, y - 32, x + 23 + fl * .3, y - 42 + fl); ctx.quadraticCurveTo(x + 16, y - 30, x + 22, y - 20); ctx.fill();
-  ctx.fillStyle = '#fff3c4';
-  ctx.beginPath(); ctx.arc(x + 23, y - 26, 3, 0, 7); ctx.fill();
-  if (S.fx.shield > 0) { ctx.strokeStyle = 'rgba(183,156,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 14, 32, 0, 7); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.quadraticCurveTo(x + 10, y - 22, x + tip * .3, y - 37 + tip); ctx.quadraticCurveTo(x - 10, y - 22, x, y - 12); ctx.fill();
+  disc(x, y - 19, 3, '#fff3c4');
+
+  if (S.fx.shield > 0) { ctx.strokeStyle = 'rgba(183,156,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 14, 32, 0, Math.PI * 2); ctx.stroke(); }
 }
 
-function drawFoe(o) {
-  ctx.save(); ctx.translate(o.x, o.y);
-  const pulse = 1 + Math.sin(S.t * 4 + o.wob) * .05;
-  ctx.scale(pulse, pulse);
-  ctx.fillStyle = o.hit > 0 ? '#c9c2ff' : (o.big ? '#2a2257' : '#3a2f78');
+function drawFoe(f) {
+  const t = calm.matches ? 0 : S.t, pulse = 1 + Math.sin(t * 4 + f.wob) * .05;
+  ctx.fillStyle = f.hit > 0 ? '#c9c2ff' : f.big ? '#2a2257' : '#3a2f78';
   ctx.beginPath();
-  const n = 9;
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2, rr = o.r * (1 + Math.sin(a * 3 + S.t * 3 + o.wob) * .12);
-    i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2, r = f.r * pulse * (1 + Math.sin(a * 3 + t * 3 + f.wob) * .12);
+    ctx.lineTo(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r);
   }
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.75)';
-  ctx.beginPath(); ctx.arc(-o.r * .3, -o.r * .1, o.r * .12, 0, 7); ctx.arc(o.r * .3, -o.r * .1, o.r * .12, 0, 7); ctx.fill();
-  ctx.restore();
+  for (const side of [-1, 1]) disc(f.x + side * f.r * .3, f.y - f.r * .1, f.r * .12, 'rgba(255,255,255,.75)');
 }
 
-function draw() {
-  ctx.fillStyle = '#0b1020'; ctx.fillRect(0, 0, W, H);
-  for (const s of stars) { ctx.globalAlpha = .4 + Math.sin(S.t * 2 + s.p) * .3; ctx.fillStyle = '#e9e6f5'; ctx.fillRect(s.x, s.y, s.r, s.r); }
-  ctx.globalAlpha = 1;
-  // hills
-  ctx.fillStyle = '#131a33';
-  ctx.beginPath(); ctx.moveTo(0, GROUND);
-  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, GROUND - 10 - Math.sin(x / 50) * 8);
-  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-
+function drawWorld() {
   for (const d of S.drops) {
-    ctx.fillStyle = d.f.col; ctx.beginPath(); ctx.arc(d.x, d.y, 8, 0, 7); ctx.fill();
+    disc(d.x, d.y, 8, d.f.col);
     ctx.fillStyle = '#9be38a'; ctx.fillRect(d.x - 1, d.y - 13, 2, 6);
   }
   ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -281,79 +395,110 @@ function draw() {
   for (const p of S.sparks) { ctx.globalAlpha = p.t / .6; ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 3, 3); }
   ctx.globalAlpha = 1;
   drawLamp(S.p.x, GROUND + 12);
+}
 
-  // harvest row
-  ctx.font = '9px Silkscreen, monospace'; ctx.textAlign = 'left';
-  FRUITS.forEach((f, i) => {
-    const x = 14 + i * 37, y = H - 22;
-    ctx.globalAlpha = S.got.has(f.name) ? 1 : .22;
-    ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(x + 6, y, 6, 0, 7); ctx.fill();
-  });
+function drawHarvest() {
+  FRUITS.forEach((f, i) => { ctx.globalAlpha = S.got.has(f.name) ? 1 : .22; disc(20 + i * 37, H - 22, 6, f.col); });
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#9aa0c3'; ctx.fillText('HARVEST ' + S.got.size + '/9', 14, H - 6);
+  text(`SKÖRD ${S.got.size}/${FRUITS.length}`, 14, H - 6, 9, '#9aa0c3', { align: 'left' });
+  const active = Object.keys(FX_NAMES).filter(k => S.fx[k] > 0).map(k => FX_NAMES[k]);
+  if (active.length) text(active.join(' · '), W - 12, H - 6, 9, '#ffc94a', { align: 'right', max: 250 });
+}
 
-  // active effects
-  const act = Object.entries(S.fx).filter(([, v]) => v > 0).map(([k]) => k.toUpperCase());
-  if (act.length) { ctx.textAlign = 'right'; ctx.fillStyle = '#ffc94a'; ctx.fillText(act.join(' · '), W - 12, H - 6); }
+function drawMessages() {
+  if (S.flash > 0 && !calm.matches) { ctx.fillStyle = `rgba(107,91,214,${S.flash})`; ctx.fillRect(0, 0, W, H); }
+  if (S.toast) { ctx.globalAlpha = Math.min(1, S.toast.t); text(S.toast.text, W / 2, 120, 18, S.toast.col, { bold: true }); }
+  if (S.banner > 0 && S.state === 'play') { ctx.globalAlpha = Math.min(1, S.banner); text('VÅG ' + S.wave, W / 2, H / 2 - 60, 26, '#e9e6f5', { bold: true }); }
+  ctx.globalAlpha = 1;
+}
 
-  ctx.textAlign = 'center';
-  if (S.flash > 0) { ctx.fillStyle = `rgba(107,91,214,${S.flash})`; ctx.fillRect(0, 0, W, H); }
-  if (S.toast) { ctx.globalAlpha = Math.min(1, S.toast.t); ctx.font = '700 18px Silkscreen, monospace'; ctx.fillStyle = S.toast.col; ctx.fillText(S.toast.text, W / 2, 120); ctx.globalAlpha = 1; }
-  if (S.waveBanner > 0 && S.state === 'play') { ctx.globalAlpha = Math.min(1, S.waveBanner); ctx.font = '700 26px Silkscreen, monospace'; ctx.fillStyle = '#e9e6f5'; ctx.fillText('WAVE ' + S.wave, W / 2, H / 2 - 60); ctx.globalAlpha = 1; }
-
-  if (S.state !== 'play') {
-    ctx.fillStyle = 'rgba(11,16,32,.72)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#ffc94a'; ctx.font = '700 28px Silkscreen, monospace';
-    const msg = { title: 'LAMPBEARER', over: 'THE LAMP DIMS', paused: 'PAUSED' }[S.state];
-    ctx.fillText(msg, W / 2, H / 2 - 50);
-    ctx.font = '12px Silkscreen, monospace'; ctx.fillStyle = '#e9e6f5';
-    if (S.state === 'title') {
-      ctx.fillText('"The light shines in the darkness,', W / 2, H / 2 - 10);
-      ctx.fillText('and the darkness has not overcome it."', W / 2, H / 2 + 8);
-      ctx.fillStyle = '#9aa0c3'; ctx.fillText('JOHN 1:5', W / 2, H / 2 + 28);
-    }
-    if (S.state === 'over') ctx.fillText('SCORE ' + S.score + '   WAVE ' + S.wave, W / 2, H / 2 - 10);
-    ctx.fillStyle = '#fff3c4';
-    if (Math.floor(S.t * 2) % 2 || reduce) ctx.fillText(S.state === 'paused' ? 'TAP OR PRESS P TO RESUME' : 'TAP OR PRESS SPACE', W / 2, H / 2 + 70);
+function drawOverlay() {
+  ctx.fillStyle = 'rgba(11,16,32,.72)'; ctx.fillRect(0, 0, W, H);
+  const mid = H / 2;
+  const heading = { title: 'LAMPBÄRARE', over: 'LAMPAN SLOCKNAR', paused: 'PAUS' }[S.state];
+  text(heading, W / 2, mid - 50, 28, '#ffc94a', { bold: true });
+  if (S.state === 'title') {
+    text('”Ljuset lyser i mörkret,', W / 2, mid - 10, 12, '#e9e6f5');
+    text('och mörkret har inte övervunnit det.”', W / 2, mid + 8, 12, '#e9e6f5');
+    text('JOHANNES 1:5', W / 2, mid + 28, 12, '#9aa0c3');
   }
+  if (S.state === 'over') text(`POÄNG ${S.score}   VÅG ${S.wave}`, W / 2, mid - 10, 12, '#e9e6f5');
+
+  const ready = S.state !== 'over' || S.t - S.endedAt >= RESTART_DELAY;
+  const blink = calm.matches || S.t % 1 < .65;
+  if (ready && blink) text(S.state === 'paused' ? 'TRYCK P ELLER PÅ SKÄRMEN' : 'TRYCK MELLANSLAG ELLER PÅ SKÄRMEN', W / 2, mid + 70, 12, '#fff3c4');
 }
 
-// ---------- input ----------
-function begin() {
-  if (S.state === 'title' || S.state === 'over') { const b = best; reset(); best = b; S.state = 'play'; startWave(); }
-  else if (S.state === 'paused') S.state = 'play';
+function draw() {
+  drawSky();
+  drawWorld();
+  drawHarvest();
+  drawMessages();
+  if (S.state !== 'play') drawOverlay();
+  setText('score', S.score);
+  setText('wave', Math.max(1, S.wave));
+  setText('lives', S.lives);
+  setText('best', best);
 }
-function togglePause() {
-  if (S.state === 'play') S.state = 'paused'; else if (S.state === 'paused') S.state = 'play';
-  $('pauseBtn').textContent = S.state === 'paused' ? 'RESUME' : 'PAUSE';
+
+// ---------- styrning ----------
+const keys = new Set();
+const pointer = { id: null, x: 0 };
+const keyOf = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
+
+// Fönstret tappar fokus: då kommer inget besked när tangenten eller fingret släpps.
+function leave() {
+  keys.clear();
+  pointer.id = null;
+  if (S.state === 'play') togglePause();
 }
+
 addEventListener('keydown', e => {
-  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (['ArrowLeft', 'ArrowRight', ' '].includes(k)) e.preventDefault();
-  if (k === 'p') { togglePause(); return; }
-  if (k === ' ' && S.state !== 'play') { begin(); return; }
-  keys[k] = true;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;       // webbläsarens egna kortkommandon
+  const k = keyOf(e);
+  if (e.target === pauseBtn && k === ' ') return;       // knappen sköter sitt eget mellanslag
+  if (k === 'ArrowLeft' || k === 'ArrowRight' || k === ' ') e.preventDefault();
+  keys.add(k);
+  if (e.repeat) return;                                 // en hållen tangent startar eller pausar bara en gång
+  if (k === 'p') togglePause();
+  else if (k === ' ' && S.state !== 'play') begin();
 });
-addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (S.state === 'play') togglePause(); });
+addEventListener('keyup', e => keys.delete(keyOf(e)));
+addEventListener('blur', leave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
 
-const pointer = { active: false, x: W / 2 };
-function px(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; }
-cv.addEventListener('pointerdown', e => {
-  if (S.state !== 'play') { begin(); $('pauseBtn').textContent = 'PAUSE'; return; }
-  pointer.active = true; pointer.x = px(e); cv.setPointerCapture(e.pointerId);
+function aim(e) {
+  const r = canvas.getBoundingClientRect();
+  pointer.x = (e.clientX - r.left) / r.width * W;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || pointer.id !== null) return;    // bara första fingret eller vänster musknapp
+  if (S.state !== 'play') begin();
+  if (S.state !== 'play') return;
+  pointer.id = e.pointerId;
+  aim(e);
+  canvas.setPointerCapture(e.pointerId);
 });
-cv.addEventListener('pointermove', e => { if (pointer.active) pointer.x = px(e); });
-['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => pointer.active = false));
-$('pauseBtn').addEventListener('click', togglePause);
+canvas.addEventListener('pointermove', e => { if (e.pointerId === pointer.id) aim(e); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  canvas.addEventListener(type, e => { if (e.pointerId === pointer.id) pointer.id = null; });
+}
+pauseBtn.addEventListener('click', () => { togglePause(); canvas.focus(); });
+
+// ---------- start ----------
+reset();
+fit();
+new ResizeObserver(fit).observe(canvas);
+addEventListener('resize', fit);
 
 let last = performance.now();
-function loop(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  update(dt); draw();
+requestAnimationFrame(function loop(now) {
+  const dt = clamp((now - last) / 1000, 0, .05);
+  last = now;
+  update(dt);
+  draw();
   requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
+});
 })();
 </script>
 </body>

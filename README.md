@@ -2,7 +2,7 @@
 
 Lampbärare är ett arkadspel i retrostil. Du bär en oljelampa genom natten och lyser bort skuggorna som sakta driver ner från himlen. Spelet bygger på tanken i Johannesevangeliet 1:5 om ljuset som lyser i mörkret och som mörkret inte kan släcka.
 
-Spelet är en enda fil, `index.html`, utan beroenden. Öppna den i en webbläsare för att spela.
+Spelet är en enda fil, `index.html`, utan beroenden. Typsnitten ligger i `typsnitt/` (SIL Open Font License), så inget hämtas från andra webbplatser. Öppna `index.html` i en webbläsare för att spela.
 
 ## Så spelar du
 
@@ -31,4 +31,4 @@ Ditt bästa resultat sparas i webbläsaren.
 
 ## Används på
 
-Spelet finns också på Bergslagskyrkans webbplats under `/lampbarare/`.
+Spelet finns också på Bergslagskyrkans webbplats under `/lampbarare/`. Samma fil ligger där som `public/lampbarare/spel.html` i `bergslags/bergslagswebb`; ändra båda.
